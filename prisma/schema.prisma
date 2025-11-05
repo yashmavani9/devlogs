@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------
+// USER MODEL
+// ---------------------
+model User {
+  id          String    @id @default(cuid())
+
+  email       String    @unique
+  username    String    @unique
+  name        String?
+  picture     String?   // default from Google, editable later
+  bio         String?
+
+  links       Json?     // e.g. { "GitHub": "https://github.com/xyz", "Website": "..." }
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  projects    Project[]
+  comments    Comment[]
+  // 👇 NEW: Inverse relation for the Upvote model
+  upvotes     Upvote[]
+}
+
+// ---------------------
+// PROJECT MODEL (updated)
+// ---------------------
+model Project {
+  id            String    @id @default(cuid())
+
+  title         String
+  slug          String
+  description   String
+  thumbnail     String?
+  tags          String[]
+
+  // ✅ New domain reference
+  domainId      String?
+  domain        Domain?   @relation(fields: [domainId], references: [id])
+
+  links         Json?
+  public        Boolean   @default(true)
+  upvotes       Int       @default(0)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+
+  logs          Log[]
+  comments      Comment[]
+  upvoteRecords Upvote[]  @relation(name: "ProjectUpvotes")
+
+  @@unique([userId, slug])
+}
+
+// ---------------------
+// UPVOTE MODEL (Your new model)
+// ---------------------
+model Upvote {
+  id          String   @id @default(cuid())
+  userId      String
+  projectId   String
+  createdAt   DateTime @default(now())
+
+  // Note: The `project` relation here is named explicitly to avoid conflicts 
+  // with the `upvotes: Int` field on the Project model.
+  user        User     @relation(fields: [userId], references: [id])
+  project     Project  @relation(fields: [projectId], references: [id], name: "ProjectUpvotes") 
+
+  @@unique([userId, projectId])
+}
+
+
+// ---------------------
+// LOG MODEL
+// ---------------------
+model Log {
+  id            String    @id @default(cuid())
+
+  title         String
+  content       String
+  status        LogStatus @default(COMPLETED)
+  images        String[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  projectId     String
+  project       Project   @relation(fields: [projectId], references: [id])
+}
+
+enum LogStatus {
+  ONGOING
+  COMPLETED
+}
+
+// ---------------------
+// COMMENT MODEL (updated)
+// ---------------------
+model Comment {
+  id            String    @id @default(cuid())
+  content       String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // ✅ Self relation for nested replies
+  parentId      String?
+  parent        Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies       Comment[] @relation("CommentReplies")
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+
+  projectId     String?
+  project       Project?  @relation(fields: [projectId], references: [id])
+}
+
+// ---------------------
+// DOMAIN MODEL (new)
+// ---------------------
+model Domain {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  projects  Project[]
+}
