@@ -1,7 +1,7 @@
 // app/profile/page.tsx
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 
@@ -244,6 +244,8 @@ export default function ProfilePage() {
   const displayName = serverUser?.name ?? kUser?.given_name ?? displayedUsername;
   const avatarUrl = picture || serverUser?.picture || kUser?.picture;
 
+  const familyName = kUser?.family_name || "";
+
   // Loading state
   if (kindeLoading || loading) {
     return <div className="p-8">Loading...</div>;
@@ -256,6 +258,36 @@ export default function ProfilePage() {
   return (
     <main className="max-w-4xl mx-auto p-8">
       <div className="flex flex-col items-center">
+
+        {/* inline editable username */}
+        <div className="flex items-center justify-center gap-3 my-3">
+          {!editingUsername ? (
+            <>
+              <div className="text-2xl font-semibold">@{displayedUsername}</div>
+              <button onClick={() => setEditingUsername(true)} className="text-sm text-gray-500 hover:text-gray-700">
+                <Edit3 className="w-4 h-4 inline" />
+              </button>
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="text-sm"
+                placeholder="username"
+              />
+              <Button size="sm" onClick={saveUsername} disabled={busy || usernameAvailable === false}>
+                <Check className="w-4 h-4" />
+              </Button>
+              <Button variant="secondary" size="sm" onClick={cancelUsername} disabled={busy}>
+                <X className="w-4 h-4" />
+              </Button>
+              {usernameAvailable === true && <div className="text-xs text-green-600 ml-2">Available</div>}
+              {usernameAvailable === false && <div className="text-xs text-red-600 ml-2">Taken</div>}
+            </div>
+          )}
+        </div>
+
         <div className="relative">
           {avatarUrl ? (
             <img src={avatarUrl} alt={displayName} className="w-32 h-32 rounded-full object-cover border" />
@@ -274,197 +306,172 @@ export default function ProfilePage() {
         </div>
 
         <div className="mt-4 text-center">
-          <div className="text-2xl font-semibold">{displayName}</div>
+          <div className="text-2xl font-semibold">{displayName} {familyName}</div>
 
-          {/* inline editable username */}
-          <div className="flex items-center justify-center gap-3 mt-1">
-            {!editingUsername ? (
-              <>
-                <div className="text-sm text-gray-600">@{displayedUsername}</div>
-                <button onClick={() => setEditingUsername(true)} className="text-sm text-gray-500 hover:text-gray-700">
-                  <Edit3 className="w-4 h-4 inline" />
-                </button>
-              </>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="text-sm"
-                  placeholder="username"
-                />
-                <Button size="sm" onClick={saveUsername} disabled={busy || usernameAvailable === false}>
-                  <Check className="w-4 h-4" />
-                </Button>
-                <Button variant="secondary" size="sm" onClick={cancelUsername} disabled={busy}>
-                  <X className="w-4 h-4" />
-                </Button>
-                {usernameAvailable === true && <div className="text-xs text-green-600 ml-2">Available</div>}
-                {usernameAvailable === false && <div className="text-xs text-red-600 ml-2">Taken</div>}
-              </div>
-            )}
-          </div>
+          {kUser?.email && (
+            <div className="text-lg text-gray-500">{kUser.email}</div>
+          )}
 
           {/* joined date */}
-          {createdAt && <div className="text-xs text-gray-500 mt-1">Joined {formatDate(createdAt)}</div>}
+          {createdAt && <div className="text-sm text-gray-500 mt-1">Joined {formatDate(createdAt)}</div>}
         </div>
 
         {/* main card containing sections */}
-        <div className="w-full mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* left column (labels) */}
-          <div className="md:col-span-1 space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold">Profile</h3>
-              <p className="text-sm text-gray-500 mt-1">Public information shown on your profile</p>
-            </div>
-            <div>
-              <h4 className="text-sm font-medium">About</h4>
-              <p className="text-xs text-gray-500">Write about yourself</p>
-            </div>
-            <div>
-              <h4 className="text-sm font-medium">Links</h4>
-              <p className="text-xs text-gray-500">Add links like GitHub, Website, etc.</p>
-            </div>
-          </div>
+        <div className="w-full mt-8 max-w-xl mx-auto space-y-6">
 
-          {/* right column (content) */}
-          <div className="md:col-span-2 space-y-6">
-            {/* Picture editor inline */}
-            {editingPicture && (
-              <Card>
-                <CardContent>
-                  <div className="flex items-start gap-4">
-                    <div className="w-32">
-                      {avatarUrl ? (
-                        <img src={avatarUrl} alt="avatar" className="w-32 h-32 rounded-full object-cover border" />
+          {/* Picture editor inline */}
+          {editingPicture && (
+            <Card>
+              <CardContent>
+                <div className="flex items-start gap-4">
+                  <div className="w-32">
+                    {avatarUrl ? (
+                      <img src={avatarUrl} alt="avatar" className="w-32 h-32 rounded-full object-cover border" />
+                    ) : (
+                      <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center text-2xl font-semibold border">
+                        {displayedUsername?.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1">
+                    <Label className="mt-2 mb-1 ml-1 text-md">Picture URL</Label>
+                    <Input value={picture} onChange={(e) => setPicture(e.target.value)} placeholder="https://..." />
+                    <div className="flex gap-2 mt-3">
+                      <Button onClick={savePicture} disabled={busy}><Check className="w-4 h-4" /></Button>
+                      <Button variant="secondary" onClick={cancelPicture}><X className="w-4 h-4" /></Button>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Public URL section */}
+          <Card>
+            <CardContent>
+              <h4 className="text-lg font-medium mb-1">Your Public URL</h4>
+
+              <a
+                href={`https://thedevlogs.vercel.app/users/${displayedUsername}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-blue-600 text-sm break-all hover:underline"
+              >
+                https://thedevlogs.vercel.app/users/{displayedUsername}
+              </a>
+            </CardContent>
+          </Card>
+
+
+          {/* Bio section */}
+          <Card>
+            <CardContent>
+              <div className="flex items-start justify-between">
+                <div>
+                  <h4 className="text-lg font-medium">Bio</h4>
+                  {/* <p className="text-xs text-gray-500">A short description about you</p> */}
+                </div>
+
+                <div>
+                  {!editingBio ? (
+                    <button onClick={() => setEditingBio(true)} className="text-gray-500 hover:text-gray-700">
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="mt-3">
+                {!editingBio ? (
+                  <div className="whitespace-pre-wrap text-sm text-gray-700">{bio || <span className="text-gray-400">A short description about you</span>}</div>
+                ) : (
+                  <div className="space-y-2">
+                    <Textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={5} />
+                    <div className="flex gap-2">
+                      <Button onClick={saveBio} disabled={busy}><Check className="w-4 h-4" /></Button>
+                      <Button variant="secondary" onClick={cancelBio}><X className="w-4 h-4" /></Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Links section */}
+          <Card>
+            <CardContent>
+              <div className="flex items-start justify-between">
+                <div>
+                  <h4 className="text-lg font-medium">Socials</h4>
+                  <p className="text-xs mt-0.5 text-gray-500">Public links shown on your profile</p>
+                </div>
+                <div>
+                  <button onClick={addBlankLink} className="flex items-center gap-1 text-sm text-blue-600 hover:underline">
+                    <Plus className="w-4 h-4" /> Add link
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {links.length === 0 && <div className="text-sm text-gray-500">No links added.</div>}
+
+                {links.map((l) => {
+                  const isEditing = editingLinkId === l.id;
+                  return (
+                    <div key={l.id} className="flex items-center justify-between gap-4">
+                      {!isEditing ? (
+                        <div className="flex-1">
+                          <div className="text-sm font-medium">{l.name || <span className="text-gray-400">Unnamed</span>}</div>
+                          <a href={l.url || "#"} target="_blank" rel="noreferrer" className="text-sm text-blue-600">
+                            {l.url || "No URL"}
+                          </a>
+                        </div>
                       ) : (
-                        <div className="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center text-2xl font-semibold border">
-                          {displayedUsername?.slice(0, 1).toUpperCase()}
+                        <div className="flex-1 grid grid-cols-12 gap-2">
+                          <Input
+                            value={l.name}
+                            onChange={(e) => updateLinkField(l.id, "name", e.target.value)}
+                            className="col-span-4"
+                            placeholder="Name"
+                          />
+                          <Input
+                            value={l.url}
+                            onChange={(e) => updateLinkField(l.id, "url", e.target.value)}
+                            className="col-span-7"
+                            placeholder="URL"
+                          />
                         </div>
                       )}
-                    </div>
 
-                    <div className="flex-1">
-                      <Label>Picture URL</Label>
-                      <Input value={picture} onChange={(e) => setPicture(e.target.value)} placeholder="https://..." />
-                      <div className="flex gap-2 mt-3">
-                        <Button onClick={savePicture} disabled={busy}><Check className="w-4 h-4" /></Button>
-                        <Button variant="secondary" onClick={cancelPicture}><X className="w-4 h-4" /></Button>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Bio section */}
-            <Card>
-              <CardContent>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="text-sm font-medium">Bio</h4>
-                    <p className="text-xs text-gray-500">A short description about you</p>
-                  </div>
-
-                  <div>
-                    {!editingBio ? (
-                      <button onClick={() => setEditingBio(true)} className="text-gray-500 hover:text-gray-700">
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="mt-3">
-                  {!editingBio ? (
-                    <div className="whitespace-pre-wrap text-sm text-gray-700">{bio || <span className="text-gray-400">No bio yet.</span>}</div>
-                  ) : (
-                    <div className="space-y-2">
-                      <Textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={5} />
-                      <div className="flex gap-2">
-                        <Button onClick={saveBio} disabled={busy}><Check className="w-4 h-4" /></Button>
-                        <Button variant="secondary" onClick={cancelBio}><X className="w-4 h-4" /></Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Links section */}
-            <Card>
-              <CardContent>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="text-sm font-medium">Links</h4>
-                    <p className="text-xs text-gray-500">Public links shown on your profile</p>
-                  </div>
-                  <div>
-                    <button onClick={addBlankLink} className="flex items-center gap-1 text-sm text-blue-600 hover:underline">
-                      <Plus className="w-4 h-4" /> Add link
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-3 space-y-3">
-                  {links.length === 0 && <div className="text-sm text-gray-500">No links added.</div>}
-
-                  {links.map((l) => {
-                    const isEditing = editingLinkId === l.id;
-                    return (
-                      <div key={l.id} className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-2">
                         {!isEditing ? (
-                          <div className="flex-1">
-                            <div className="text-sm font-medium">{l.name || <span className="text-gray-400">Unnamed</span>}</div>
-                            <a href={l.url || "#"} target="_blank" rel="noreferrer" className="text-xs text-blue-600">
-                              {l.url || "No URL"}
-                            </a>
-                          </div>
+                          <>
+                            <button onClick={() => setEditingLinkId(l.id)} className="text-gray-500 hover:text-gray-700">
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => deleteLinkConfirm(l.id)} className="text-red-500 hover:text-red-700">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
                         ) : (
-                          <div className="flex-1 grid grid-cols-12 gap-2">
-                            <Input
-                              value={l.name}
-                              onChange={(e) => updateLinkField(l.id, "name", e.target.value)}
-                              className="col-span-4"
-                              placeholder="Name (GitHub)"
-                            />
-                            <Input
-                              value={l.url}
-                              onChange={(e) => updateLinkField(l.id, "url", e.target.value)}
-                              className="col-span-7"
-                              placeholder="https://..."
-                            />
-                          </div>
+                          <>
+                            <Button size="sm" onClick={() => saveLink(l.id)} disabled={busy}>
+                              <Check className="w-4 h-4" />
+                            </Button>
+                            <Button variant="secondary" size="sm" onClick={() => cancelEditLink(l.id)} disabled={busy}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </>
                         )}
-
-                        <div className="flex items-center gap-2">
-                          {!isEditing ? (
-                            <>
-                              <button onClick={() => setEditingLinkId(l.id)} className="text-gray-500 hover:text-gray-700">
-                                <Edit3 className="w-4 h-4" />
-                              </button>
-                              <button onClick={() => deleteLinkConfirm(l.id)} className="text-red-500 hover:text-red-700">
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <Button size="sm" onClick={() => saveLink(l.id)} disabled={busy}>
-                                <Check className="w-4 h-4" />
-                              </Button>
-                              <Button variant="secondary" size="sm" onClick={() => cancelEditLink(l.id)} disabled={busy}>
-                                <X className="w-4 h-4" />
-                              </Button>
-                            </>
-                          )}
-                        </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
         </div>
       </div>
     </main>

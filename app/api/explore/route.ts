@@ -67,6 +67,9 @@ export async function GET(req: Request) {
         public: p.public,
         username: p.user.username,
         upvotes: p._count.upvoteRecords,
+
+        createdAt: p.createdAt,
+        tags: p.tags,
         domain: p.domain ? { id: p.domain.id, name: p.domain.name } : null,
       })),
     });

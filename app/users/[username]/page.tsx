@@ -1,14 +1,22 @@
 // app/users/[username]/page.tsx
-// import ProjectCard from "@/components/general/ProjectCard";
 import ProjectCard from "@/app/components/general/ProjectCard";
 import { prisma } from "@/app/utils/db";
+import BioView from "./BioView";
 
 export default async function UserProfile({ params }: { params: { username: string } }) {
   const username = params.username;
 
   const user = await prisma.user.findUnique({
     where: { username },
-    select: { id: true, username: true, name: true, picture: true, bio: true, links: true },
+    select: {
+      id: true,
+      username: true,
+      name: true,
+      picture: true,
+      bio: true,
+      links: true,
+      createdAt: true,
+    },
   });
 
   if (!user) {
@@ -22,34 +30,102 @@ export default async function UserProfile({ params }: { params: { username: stri
   });
 
   return (
-    <main className="p-8 max-w-5xl mx-auto">
-      <header className="flex items-center gap-6 mb-8">
-        {user.picture ? (
-          <img src={user.picture} alt={user.username} className="w-24 h-24 rounded-full" />
-        ) : (
-          <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center text-2xl font-semibold">
-            {user.username?.slice(0, 1).toUpperCase()}
-          </div>
-        )}
+    <main className="p-8 max-w-4xl mx-auto">
 
+      {/* TOP SECTION */}
+      <div className="flex items-start gap-6 mb-10">
+
+        {/* PROFILE PIC */}
         <div>
-          <h1 className="text-2xl font-semibold">{user.name || user.username}</h1>
-          <p className="text-sm text-gray-500">@{user.username}</p>
-          {user.bio && <p className="mt-2 text-gray-700">{user.bio}</p>}
-          {user.links && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {Object.entries(user.links as Record<string, string>).map(([k, v]) => (
-                <a key={k} href={v as string} target="_blank" rel="noreferrer" className="text-sm px-2 py-1 rounded bg-gray-100">
-                  {k}
-                </a>
-              ))}
+          {user.picture ? (
+            <img
+              src={user.picture}
+              alt={user.username}
+              className="w-28 h-28 rounded-full object-cover border shadow-sm"
+            />
+          ) : (
+            <div className="w-28 h-28 rounded-full bg-gray-200 flex items-center justify-center text-3xl font-semibold border shadow-sm">
+              {user.username?.slice(0, 1).toUpperCase()}
             </div>
           )}
         </div>
-      </header>
 
+        {/* USER INFO */}
+        <div className="flex-1">
+          <h1 className="text-3xl mt-3 font-semibold">
+            {user.name || user.username}
+          </h1>
+
+          <p className="text-lg text-gray-600">@{user.username}</p>
+
+          {user.createdAt && (
+            <p className="text-sm text-gray-500 mt-1">
+              Joined {user.createdAt.toLocaleString("en-US", { month: "short", year: "numeric" })}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* BIO SECTION */}
+      <section className="mb-10">
+        <h2 className="text-xl font-semibold mb-2">Bio</h2>
+
+        {user.bio ? (
+          <BioView bio={user.bio} />
+        ) : (
+          <p className="text-gray-500">This user has not added a bio yet.</p>
+        )}
+      </section>
+
+
+
+      {/* SOCIAL LINKS SECTION */}
+      <section className="mb-12 max-w-2xl">
+        <h2 className="text-xl font-semibold mb-3">Socials</h2>
+
+        {user.links && Object.keys(user.links).length > 0 ? (
+          <div className="space-y-3">
+            {Object.entries(user.links as Record<string, string>).map(([name, url]) => (
+              <div
+                key={name}
+                className="flex flex-col border p-3 rounded-lg bg-gray hover:bg-gray-100 transition"
+              >
+                <span className="text-md font-medium">{name}</span>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-blue-600 text-md break-all hover:underline"
+                >
+                  {url}
+                </a>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-gray-500">No socials added.</p>
+        )}
+      </section>
+
+      {/* PUBLIC PROFILE — COMMENTED OUT */}
+      {/*
+      <section className="mb-12">
+        <h2 className="text-xl font-semibold mb-2">Public Profile</h2>
+        <p className="text-sm text-gray-500">Your public URL</p>
+        <a
+          href={`https://thedevlogs.vercel.app/users/${user.username}`}
+          target="_blank"
+          className="text-blue-600 hover:underline text-sm break-all"
+        >
+          https://thedevlogs.vercel.app/users/{user.username}
+        </a>
+      </section>
+      */}
+
+      {/* PROJECT LIST */}
       <section>
-        <h2 className="text-xl font-semibold mb-4">Projects</h2>
+        <h2 className="text-2xl font-semibold mb-4">Projects</h2>
+
         {projects.length === 0 ? (
           <p className="text-gray-600">No public projects yet.</p>
         ) : (

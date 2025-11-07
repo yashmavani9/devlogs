@@ -46,10 +46,13 @@ export default function CommentSection({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <h3 className="text-lg font-semibold mb-4">Comments</h3>
+      <h3 className="text-lg font-semibold mb-3">Comments</h3>
 
       <div className="space-y-3 mb-4">
-        {comments.length === 0 && <p className="text-gray-600">No comments yet.</p>}
+        {comments.length === 0 &&
+          <p className="text-gray-500 text-sm italic">
+            No comments yet.
+          </p>}
         {comments.map((c) => (
           <div key={c.id} className="border rounded-md p-3">
             <div className="flex items-center gap-3 mb-2">

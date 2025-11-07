@@ -98,7 +98,7 @@ export default function CreateProjectPage() {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <Label>Title *</Label>
+          <Label className="mb-2 text-md">Title *</Label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -108,7 +108,7 @@ export default function CreateProjectPage() {
         </div>
 
         <div>
-          <Label>Description</Label>
+          <Label className="mb-2 text-md">Description</Label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -117,8 +117,9 @@ export default function CreateProjectPage() {
         </div>
 
         <div>
-          <Label>Domain *</Label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mt-2">
+          <Label className="mb-2 text-md">Domain *</Label>
+
+          <div className="flex flex-wrap gap-2 mt-2">
             {domains.map((d) => {
               const active = domainId === d.id;
               return (
@@ -126,20 +127,25 @@ export default function CreateProjectPage() {
                   type="button"
                   key={d.id}
                   onClick={() => pickDomain(d.id)}
-                  className={`px-3 py-1 rounded-full border text-sm ${
-                    active ? "bg-blue-600 text-white border-blue-600" : "bg-white"
-                  }`}
+                  className={`px-3 py-1 rounded-full border text-sm whitespace-nowrap ${active
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-white"
+                    }`}
                 >
                   {d.name}
                 </button>
               );
             })}
           </div>
-          {!domainId && <p className="text-xs text-red-600 mt-1">Please select a domain.</p>}
+
+          {!domainId && (
+            <p className="text-xs text-red-600 mt-1">Please select a domain.</p>
+          )}
         </div>
 
+
         <div>
-          <Label>Tags (comma-separated)</Label>
+          <Label className="mb-2 text-md">Tags (comma-separated)</Label>
           <Input
             value={tags}
             onChange={(e) => setTags(e.target.value)}
@@ -148,7 +154,7 @@ export default function CreateProjectPage() {
         </div>
 
         <div>
-          <Label>Thumbnail (image URL)</Label>
+          <Label className="mb-2 text-md">Thumbnail (image URL)</Label>
           <Input
             value={thumbnail}
             onChange={(e) => setThumbnail(e.target.value)}
@@ -161,7 +167,7 @@ export default function CreateProjectPage() {
             checked={isPublic}
             onCheckedChange={(checked) => setIsPublic(checked)}
           />
-          <Label>{isPublic ? "Public Project" : "Private Project"}</Label>
+          <Label >{isPublic ? "Public Project" : "Private Project"}</Label>
         </div>
 
         {error && <p className="text-red-500 text-sm">{error}</p>}

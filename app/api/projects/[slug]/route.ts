@@ -44,6 +44,12 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
           },
         },
 
+        _count: {
+          select: {
+            upvoteRecords: true,
+          },
+        },
+
         // ✅ Include logs, comments, user if needed
         logs: true,
         comments: true,

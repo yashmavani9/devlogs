@@ -52,58 +52,63 @@ export async function PATCH(req: Request) {
     const kuser = await getAuthUser();
     const body = await req.json();
 
-    // Validate incoming fields
-    const username = (body.username || "").trim();
-    const bio = (body.bio || "").trim();
-    const picture = body.picture || null;
-    const links = body.links || null; // expect either null or object { name: url }
+    const { username, bio, picture, links, name } = body;
 
-    if (username && username.length < 2) {
-      return NextResponse.json({ error: "Username too short" }, { status: 400 });
-    }
-    if (username && username.length > 30) {
-      return NextResponse.json({ error: "Username too long" }, { status: 400 });
+    // validate username if provided
+    if (username !== undefined) {
+      const trimmed = username.trim();
+      if (trimmed.length < 2)
+        return NextResponse.json({ error: "Username too short" }, { status: 400 });
+
+      if (trimmed.length > 30)
+        return NextResponse.json({ error: "Username too long" }, { status: 400 });
     }
 
-    // ensure db user exists (create on first patch)
     let dbUser = await prisma.user.findUnique({ where: { email: kuser.email } });
+
     if (!dbUser) {
       dbUser = await prisma.user.create({
         data: {
           email: kuser.email!,
-          username: username || kuser.email!.split("@")[0],
+          username:
+            username?.trim() || kuser.email!.split("@")[0],
           name: kuser.given_name || null,
           picture: picture ?? kuser.picture ?? null,
-          bio: bio || null,
+          bio: bio ?? null,
           links: links ?? null,
         },
       });
-
       return NextResponse.json({ user: dbUser });
     }
 
-    // if username changing, check availability (allow same username if owned by user)
-    if (username && username !== dbUser.username) {
-      const existing = await prisma.user.findUnique({ where: { username } });
+    // check username availability
+    if (username !== undefined && username.trim() !== dbUser.username) {
+      const existing = await prisma.user.findUnique({
+        where: { username: username.trim() },
+      });
       if (existing) {
         return NextResponse.json({ error: "Username already taken" }, { status: 400 });
       }
     }
 
+    // update ONLY provided fields
     const updated = await prisma.user.update({
       where: { email: kuser.email! },
       data: {
-        username: username || dbUser.username,
-        bio: bio || null,
-        picture: picture ?? dbUser.picture,
-        links: links ?? dbUser.links,
-        name: body.name ?? dbUser.name,
+        ...(username !== undefined && { username: username.trim() }),
+        ...(bio !== undefined && { bio }),
+        ...(picture !== undefined && { picture }),
+        ...(links !== undefined && { links }),
+        ...(name !== undefined && { name }),
       },
     });
 
     return NextResponse.json({ user: updated });
   } catch (err) {
     console.error("PATCH /api/user/me error:", err);
-    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+    return NextResponse.json(
+      { error: (err as Error).message },
+      { status: 500 }
+    );
   }
 }

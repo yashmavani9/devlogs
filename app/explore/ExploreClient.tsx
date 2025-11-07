@@ -141,7 +141,11 @@ export default function ExploreClient() {
               thumbnail={p.thumbnail}
               public={p.public}
               username={p.username}
-              upvotes={p.upvotes}
+              // upvotes={p.upvotes}
+              upvotes={p._count?.upvoteRecords || p.upvotes} // safe fallback
+              createdAt={p.createdAt}
+              domain={p.domain?.name || null}
+              tags={p.tags || []}
             />
           ))}
         </div>
@@ -170,9 +174,8 @@ export default function ExploreClient() {
                   <button
                     key={d.id}
                     onClick={() => toggleDomain(d.id)}
-                    className={`px-3 py-1 rounded-full border ${
-                      active ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-700"
-                    }`}
+                    className={`px-3 py-1 rounded-full border ${active ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-700"
+                      }`}
                   >
                     {d.name}
                   </button>
